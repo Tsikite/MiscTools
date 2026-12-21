@@ -6,7 +6,7 @@ services:
     buildCommand: python -m pip install .
     startCommand: >-
       python -m streamlit run app.py --server.address 0.0.0.0
-      --server.port "$PORT" --server.maxUploadSize 2
+      --server.port "$PORT" --server.maxUploadSize 10
     healthCheckPath: /_stcore/health
     envVars:
       - key: APP_HOSTED

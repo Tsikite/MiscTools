@@ -35,7 +35,7 @@ The Blueprint uses Render's [Free plan](https://render.com/docs/free) for a
 small initial deployment. The service has a public URL, and the Free plan can
 take time to wake after inactivity.
 
-On Render, the electricity tool accepts up to 2 MiB of CSVs per import.
+On Render, the electricity tool accepts up to 10 MiB of CSVs per import.
 Uploads and derived data are processed on the server and kept in memory for
 the session. They are lost when the session or service ends. The hosted app
 uses uploads or the bundled synthetic sample. The local `Assets` directory

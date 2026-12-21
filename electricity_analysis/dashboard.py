@@ -17,7 +17,7 @@ from electricity_analysis.data import DataError, Dataset, load_dataset
 from electricity_analysis.visible_total import show_consumption_chart
 
 ROOT = Path(__file__).resolve().parents[1]
-HOSTED_IMPORT_LIMIT_MIB = 2
+HOSTED_IMPORT_LIMIT_MIB = 10
 PANEL_TYPES = [
     "Consumption",
     "Period comparison",
