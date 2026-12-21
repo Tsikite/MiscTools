@@ -1,17 +1,15 @@
 import json
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
-import app
+from electricity_analysis import dashboard as electricity_page
 
-
-def run_dashboard():
-    from app import main
-
-    main()
+APP = Path(__file__).resolve().parents[1] / "app.py"
+ELECTRICITY_PAGE = "tool_pages/electricity.py"
 
 
 def consumption_payload(dashboard, index=0):
@@ -49,10 +47,10 @@ def dashboard(tmp_path, monkeypatch, csv_content):
                 )
             )
     (assets / "sample.csv").write_bytes(csv_content(rows))
-    monkeypatch.setattr(app, "ROOT", tmp_path)
-    app.cached_dataset.clear()
-    app.cached_intervals.clear()
-    result = AppTest.from_function(run_dashboard).run(timeout=30)
+    monkeypatch.delenv("APP_HOSTED", raising=False)
+    monkeypatch.setattr(electricity_page, "ROOT", tmp_path)
+    site = AppTest.from_file(str(APP)).run()
+    result = site.switch_page(ELECTRICITY_PAGE).run(timeout=30)
     assert not result.exception
     return result
 
@@ -65,6 +63,30 @@ def test_default_dashboard_and_png_export_config(dashboard):
     assert config["toImageButtonOptions"]["format"] == "png"
     assert config["responsive"] is True
     assert len(dashboard.get("download_button")) >= 4
+
+
+def test_hosted_home_and_electricity_sample(tmp_path, monkeypatch):
+    assets = tmp_path / "Assets"
+    assets.mkdir()
+    (assets / "private.csv").write_text("Private data outside the upload flow")
+    monkeypatch.setattr(electricity_page, "ROOT", tmp_path)
+    monkeypatch.setenv("APP_HOSTED", "1")
+
+    site = AppTest.from_file(str(APP)).run()
+    assert not site.exception
+    assert site.title[0].value == "MiscTools"
+    site.switch_page(ELECTRICITY_PAGE).run()
+    assert not site.exception
+    assert not site.error
+    assert site.title[0].value == "Electricity Analysis"
+    assert all(item.label != "Local CSV files" for item in site.multiselect)
+    assert chart_count(site) == 0
+
+    next(item for item in site.button if item.label == "Load sample data").click()
+    site.run()
+    assert not site.exception
+    assert chart_count(site) > 0
+    assert site.session_state["dataset"].sources == ("sample_readings.csv",)
 
 
 def test_global_dates_recompute_all_panels(dashboard):
@@ -228,11 +250,11 @@ def test_zero_price_and_combined_mode(dashboard):
 
 def test_rejected_import_keeps_previous_dataset(dashboard, csv_content):
     previous_count = len(dashboard.session_state["dataset"].readings)
-    bad = app.ROOT / "Assets" / "bad.csv"
+    bad = electricity_page.ROOT / "Assets" / "bad.csv"
     bad.write_bytes(csv_content([("A", "consumption", "01/01/2025", "00:00", 99)]))
     dashboard.run(timeout=30)
     local_files = next(item for item in dashboard.multiselect if item.label == "Local CSV files")
-    local_files.set_value([app.ROOT / "Assets" / "sample.csv", bad])
+    local_files.set_value([electricity_page.ROOT / "Assets" / "sample.csv", bad])
     next(item for item in dashboard.button if item.label == "Load / merge files").click()
     dashboard.run(timeout=30)
     assert not dashboard.exception

@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: misctools
+    runtime: python
+    plan: free
+    buildCommand: python -m pip install .
+    startCommand: >-
+      python -m streamlit run app.py --server.address 0.0.0.0
+      --server.port "$PORT" --server.maxUploadSize 2
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: APP_HOSTED
+        value: "1"

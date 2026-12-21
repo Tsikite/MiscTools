@@ -1,8 +1,8 @@
-# Electricity Analysis
+# MiscTools
 
-A local Python dashboard for electricity interval-energy exports. Analyze meters
-separately, compare periods, and place up to four interactive charts side by side.
-The interface is English; the supplied Hebrew CSV format is supported directly.
+A Streamlit site for small, independent tools. The home page at `/` links to
+Electricity Analysis at `/electricity`, which compares periods and plots
+electricity readings from Hebrew utility CSV exports.
 
 ## Run on Windows
 
@@ -10,23 +10,53 @@ Python 3.11 or newer is required. From the project directory in PowerShell:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m pip install -e .
+.\run_app.ps1
 ```
 
-Open **http://127.0.0.1:8501**. Stop the app with Ctrl+C in its terminal.
-For subsequent runs, only the last command is needed. The `dev` extra installs
-the test and lint tools; use `pip install -e .` if you only want the application.
-Dependencies must be installed before offline use.
+Open [the local site](http://127.0.0.1:8501) and choose **Electricity Analysis**.
+For subsequent runs, use `run_app.ps1` or `run_app.bat`. Stop the app with Ctrl+C.
+To install the test and lint tools, use `pip install -e ".[dev]"` in the virtual
+environment. Install dependencies before offline use.
 
-The app binds to localhost and disables Streamlit usage telemetry. Input data,
-analysis, charts, and PNG rendering stay on your machine. It uses no cloud
-account, utility API, external chart renderer, or remote chart assets.
+The local server binds to localhost and has Streamlit usage telemetry disabled.
+
+## Deploy on Render
+
+Push the deployment changes to [MiscTools on GitHub](https://github.com/Tsikite/MiscTools).
+In the Render dashboard, create a [Blueprint](https://render.com/docs/infrastructure-as-code)
+from that repository. Root-level `render.yaml` defines a single Python web
+service that installs the project from `pyproject.toml`, runs Streamlit on
+Render's `PORT`, and checks `/_stcore/health`. The `.python-version` file selects
+Python 3.13. Open the service URL and visit `/electricity` to load the sample and
+check the deployment.
+
+The Blueprint uses Render's [Free plan](https://render.com/docs/free) for a
+small initial deployment. The service has a public URL, and the Free plan can
+take time to wake after inactivity.
+
+On Render, the electricity tool accepts up to 2 MiB of CSVs per import.
+Uploads and derived data are processed on the server and kept in memory for
+the session. They are lost when the session or service ends. The hosted app
+uses uploads or the bundled synthetic sample. The local `Assets` directory
+is available only when running in local mode.
+
+## Add a tool
+
+Create a Streamlit script under `tool_pages/` and register it with `st.Page`
+in `app.py` using a unique `url_path` such as `unit-converter`. Add a home
+page link using `st.page_link` and keep the tool's processing and data access
+in its own module or package. Prefix custom session-state keys with the tool
+name, and use session-scoped caches for user data. Put distributable sample
+data in the tool's package and include it in `pyproject.toml`. For any future
+tool that needs durable writes, use external storage because Render's default
+filesystem is ephemeral.
 
 ## Explore your data
 
-1. Select CSVs under `Assets`, or upload additional exports, then click
-   **Load / merge files**. The first local CSV loads automatically on startup.
+1. Choose **Load sample data** to try the tool, or upload exports and click
+   **Load / merge files**. When running locally, you can also select CSVs from
+   `Assets`. The first local CSV loads automatically when you open the tool.
 2. Select meters, reading type, and inclusive start/end dates in the sidebar.
    The default is separate meter series, not a sum.
 3. Choose one to four **Chart panels**. Each panel has its own analysis and
@@ -38,8 +68,8 @@ account, utility API, external chart renderer, or remote chart assets.
 5. Expand an analysis table to download its CSV. The selection-summary section
    also exports the underlying individual source readings.
 
-Uploaded files remain in the local app session and are not saved to disk.
-Place files in `Assets` yourself if they should be available after restarting.
+Uploaded files stay in the app session. In local mode, place files in `Assets`
+to make them available after restarting.
 Additional imports are merged with the currently selected local files and
 uploaded files, not with hidden historical uploads.
 
